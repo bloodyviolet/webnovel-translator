@@ -39,8 +39,9 @@ async function run(job) {
       const savedCredentials = await chrome.storage.local.get({ credentials: {}, profileCredentials: {} });
       const apiKey = U.jobApiKey(cfg, savedCredentials);
       if (!await chrome.permissions.contains({ origins: [WNT.permissionPattern(cfg.baseUrl)] })) throw Error('Server permission missing. Open settings and save the configuration.');
+      const maxBatchUnits = cfg.maxBatchUnits ?? U.DEFAULTS.maxBatchUnits;
       let end = start, chars = 0;
-      while (end < job.units.length && job.results[end] === null && end - start < 20) {
+      while (end < job.units.length && job.results[end] === null && end - start < maxBatchUnits) {
         const next = job.units[end].text.length;
         if (chars + next > cfg.chunkChars && end > start) break;
         chars += next; end++;

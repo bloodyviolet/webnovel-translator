@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Webnovel AI Translator (Personal)",
-  "version": "2.1.7",
+  "version": "2.1.10",
   "minimum_chrome_version": "120",
   "description": "Local llama.cpp/SYCL and compatible model translation with persistent jobs and per-language story glossaries.",
   "permissions": [

@@ -1,6 +1,14 @@
-# Webnovel Translator 2.1.7
+# Webnovel Translator 2.1.10
 
 A personal browser extension for novel translation using **llama.cpp (including SYCL)**, LM Studio, Ollama native, or an OpenAI-compatible endpoint. It preserves the website's original content and displays translated text in an isolated floating reader.
+
+## Download v2.1.10
+
+[Download the unpacked extension ZIP](downloads/webnovel-translator-v2.1.10.zip?raw=true)
+
+This update keeps chapter titles and prose on supported Bidutuijian pages, while excluding navigation, recommendations, and game links. Each engine can set a maximum number of paragraphs or paragraph fragments per batch. For NativeLong, 40 units, 3,000 source characters, and 4,096 output tokens are a starting point.
+
+Update in your existing unpacked folder and click **Reload** to retain your engines, API keys, and glossaries.
 
 ## Saved engines and popup switching (2.1)
 
@@ -47,6 +55,7 @@ Defaults to evaluate at your reported ~50 tokens/s:
 | Setting | Default |
 |---|---:|
 | Source characters per batch | 1,000 |
+| Maximum source units per batch | 20 |
 | Output-token ceiling | 2,048 |
 | Context budget | 8,192 |
 | Temperature / top-p | 0.7 / 0.8 |
@@ -59,10 +68,14 @@ Defaults to evaluate at your reported ~50 tokens/s:
 
 These are configurable starting values, not a measured optimum for your GPU. At 50 generated tokens/s, 2,000 tokens take about 40 seconds plus loading/prompt processing. Match context settings to the actual server allocation. If VRAM is tight, retain the smaller working server context and reduce batch/output budgets. SYCL device flags, quantization, flash attention, and GPU memory tuning remain server responsibilities.
 
+The unit limit counts paragraphs or paragraph fragments. Existing profiles and jobs use the historical limit of 20. Save a different limit on an engine and start a new job to use it. The source-character and context budgets can shorten a batch further.
+
 ## Reader and job behavior
 
 - The source page is **never rewritten** for translation. The floating reader uses Shadow DOM and displays completed translations; **Read original** toggles its text with no model call. Original website markup, event listeners, entities, and formatting remain in the website.
 - The picker saves a content selector per hostname. Escape cancels selection. Generic detection is heuristic: check it and use the picker if navigation/comments were selected. Select LNMTL's raw-language display before translating it.
+- Automatic selection prefers recognizable chapter containers. Navigation landmarks and blocks made up only of links and separators are excluded from extracted text. Link text inside a sentence stays in the sentence. For unmarked recommendations or footer copy, use **Pick content area** to select the story text.
+- On bidutuijian.com chapter pages with the supported layout, the reader uses the title and the prose between the two navigation sections. Recommendations and games appended by the page script stay outside the translation.
 - Story identity updates on ordinary and SPA navigation. Only exact route tokens and numbered chapter suffixes are removed; titles starting with `ch`, such as **Chaotic Sword God**, **Chasing…**, and **Chronicles…**, are retained. Manual overrides are saved against the detected novel key.
 - **Auto-translate new chapters** watches source changes with bounded debounce. It does not automatically retry failed generation. Hiding the reader stops automatic starts but does not cancel an already queued/running job; use **Stop** for that.
 - A **Translation jobs** extension tab opens when needed. Keep it open during inference. It owns long network requests, separate from the short-lived MV3 background worker. It also contains saved translations and metrics.
@@ -109,4 +122,4 @@ This release was not tested against your physical SYCL GPU, your exact llama.cpp
 
 ## Reader layout repair (2.1.7)
 
-See `REPAIR_NOTES.md` for the reproduced disappearing-panel cause, release comparison, changes and QC evidence. Drag the header to move the reader. Font size and panel geometry are saved per hostname. Completion fits the whole panel to the selected source area, constrained to the viewport; a saved site size is retained during subsequent work. Reset view clears only this site’s reader geometry/font. The displayed header and manifest identify 2.1.7. Update in place, reload the extension, and refresh novel tabs.
+See `REPAIR_NOTES.md` for the reproduced disappearing-panel cause, release comparison, changes and QC evidence. Drag the header to move the reader. Font size and panel geometry are saved per hostname. Completion fits the whole panel to the selected source area, constrained to the viewport; a saved site size is retained during subsequent work. Reset view clears only this site’s reader geometry/font. Update in place, reload the extension, and refresh novel tabs.

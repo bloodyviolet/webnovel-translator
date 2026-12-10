@@ -2,7 +2,7 @@
 (() => {
   const DEFAULTS = {
     provider: 'llamacpp', baseUrl: 'http://localhost:8080/v1/chat/completions', model: 'qwen3-8b', apiKey: '',
-    targetLang: 'English', chunkChars: 1000, maxTokens: 2048, contextTokens: 8192,
+    targetLang: 'English', chunkChars: 1000, maxBatchUnits: 20, maxTokens: 2048, contextTokens: 8192,
     temperature: 0.7, topP: 0.8, topK: 20, minP: 0, thinking: 'off', structured: 'schema',
     timeoutSec: 180, stallSec: 60, glossaryChars: 3000, tokenize: true,
   };
@@ -39,7 +39,7 @@
       if (typeof cfg[name] !== 'string' || !cfg[name].trim() || cfg[name].length > 200) throw Error(name + ' must be a non-empty name (at most 200 characters).');
       cfg[name] = cfg[name].trim();
     }
-    const limits = { chunkChars: [100, 12000], maxTokens: [128, 16384], contextTokens: [2048, 131072], timeoutSec: [15, 1800], stallSec: [10, 600], glossaryChars: [0, 20000], temperature: [0, 2], topP: [0.01, 1], topK: [0, 100], minP: [0, 1] };
+    const limits = { chunkChars: [100, 12000], maxBatchUnits: [1, 100], maxTokens: [128, 16384], contextTokens: [2048, 131072], timeoutSec: [15, 1800], stallSec: [10, 600], glossaryChars: [0, 20000], temperature: [0, 2], topP: [0.01, 1], topK: [0, 100], minP: [0, 1] };
     for (const [key, [min, max]] of Object.entries(limits)) {
       cfg[key] = Number(cfg[key]);
       if (!Number.isFinite(cfg[key]) || cfg[key] < min || cfg[key] > max) throw Error(`${key} must be between ${min} and ${max}.`);

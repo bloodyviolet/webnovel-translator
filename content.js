@@ -22,7 +22,7 @@
     const cssReady = new Promise((resolve, reject) => { css.onload = resolve; css.onerror = () => reject(Error('Reader stylesheet failed to load. Reload this page.')); });
     css.rel = 'stylesheet'; css.href = chrome.runtime.getURL('panel.css'); shadow.append(css);
     const panel = document.createElement('section'); panel.id = 'panel'; panel.setAttribute('aria-label', 'Webnovel translator');
-    panel.innerHTML = `<header><strong>Webnovel Translator 2.1.7</strong><button id="min" aria-label="Minimize reader">−</button><button id="hide" aria-label="Hide reader on this site">×</button></header>
+    panel.innerHTML = `<header><strong>Webnovel Translator 2.1.10</strong><button id="min" aria-label="Minimize reader">−</button><button id="hide" aria-label="Hide reader on this site">×</button></header>
       <div id="body"><label>Story ID<input id="story" type="text"></label><label>Genre<select id="mode"></select></label><label id="customLabel" hidden>Custom instructions<textarea id="custom" maxlength="8000"></textarea></label><label class="row"><input id="auto" type="checkbox">Auto-translate new chapters</label>
       <div class="buttons"><button id="translate">Translate / resume</button><button id="stop" disabled>Stop</button><button id="toggle" disabled>Read original</button><button id="pick">Pick content area</button><select id="fontSize" aria-label="Reader font size"><option value="14">Font: Small</option><option value="16" selected>Font: Medium</option><option value="18">Font: Large</option><option value="22">Font: X-Large</option><option value="26">Font: Huge</option></select><button id="resetView">Reset view</button></div><p id="status" role="status" aria-live="polite"></p><p id="identity"></p><div id="reader" tabindex="0" aria-label="Chapter text"></div></div>`;
     shadow.append(panel); document.documentElement.append(host);
@@ -211,7 +211,7 @@
     if (!root?.isConnected || records.some(r => root.contains(r.target) || r.target.contains?.(root))) scheduleCheck();
   });
   function startWatching() {
-    observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'style', 'class'] });
+    observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'style', 'class', 'aria-hidden', 'role', 'href'] });
     if (!navigationTimer) navigationTimer = setInterval(() => navigationCheck().catch(e => status(e.message)), 750);
   }
   function stopWatching() { observer.disconnect(); clearInterval(navigationTimer); navigationTimer = null; clearTimeout(debounce); clearTimeout(maxDebounce); }

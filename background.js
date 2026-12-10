@@ -77,6 +77,8 @@ async function submit(msg, sender) {
   const glossary = await DB.get('glossaries', glossaryId);
   const units = msg.paragraphs.flatMap((text, paragraph) => U.splitText(text, cfg.chunkChars).filter(text => text.trim()).map(text => ({ text, paragraph })));
   const config = U.publicConfig(cfg);
+  // Keep the previous job and cache identities when using the historical limit.
+  if (config.maxBatchUnits === U.DEFAULTS.maxBatchUnits) delete config.maxBatchUnits;
   const instruction = { mode: state.settings.mode || 'general', customInstructions: state.settings.customInstructions || '' };
   const id = await U.hash([state.story, cfg.targetLang, units, config, instruction, glossary?.editRevision || 0]);
   const tabId = sender.tab?.id;

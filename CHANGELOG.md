@@ -1,6 +1,12 @@
 # Changelog
 
-This changelog records the work from the original supplied extension through version 2.1.7. Earlier stages are reconstructed from the supplied source, implementation records and development archives; their headings do not imply that corresponding GitHub tags or public releases already exist. Unverified historical release dates are omitted.
+This changelog records the work from the original supplied extension through version 2.1.10. Earlier stages are reconstructed from the supplied source, implementation records and development archives; their headings do not imply that corresponding GitHub tags or public releases already exist. Unverified historical release dates are omitted.
+
+## [2.1.10] — 2026-12-10
+
+- Added a per-engine maximum source-unit count, with the historical default of 20.
+- Kept inline link text in prose while excluding navigation landmarks and standalone link groups.
+- Added Bidutuijian chapter extraction that keeps the title and prose and skips script-injected recommendations, manga, and games.
 
 ## [2.1.7] — 2026-09-08
 

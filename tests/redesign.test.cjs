@@ -3,7 +3,7 @@ const { webcrypto } = require('node:crypto');
 const { IDBFactory } = require('fake-indexeddb');
 const { parseHTML } = require('linkedom');
 function runtime(extra = {}) {
-  const context = vm.createContext({ console, URL, TextEncoder, TextDecoder, crypto: webcrypto, setTimeout, clearTimeout, setInterval, clearInterval, AbortController, AbortSignal, ReadableStream, Response, indexedDB: new IDBFactory(), ...extra });
+  const context = vm.createContext({ console, URL, location: new URL('https://example.com/'), TextEncoder, TextDecoder, crypto: webcrypto, setTimeout, clearTimeout, setInterval, clearInterval, AbortController, AbortSignal, ReadableStream, Response, indexedDB: new IDBFactory(), ...extra });
   for (const file of ['shared.js', 'db.js', 'modes.js', 'provider.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context);
   return context;
 }
@@ -110,6 +110,65 @@ test('reader extraction handles nested sentences, BRs and entities without touch
   assert.equal(root.innerHTML, html); assert.ok(items.every(i => i.nodes.every(n => n.isConnected)));
   const oldText = items.map(i => i.text).join('|'); root.querySelector('b').textContent = 'changed';
   assert.notEqual(c.WNTExtract.paragraphs(root).map(i => i.text).join('|'), oldText);
+});
+
+test('standalone links and navigation landmarks are skipped, while linked words in prose survive', () => {
+  const { window, document } = parseHTML(`<article>
+    <div><a href="/prev">上一页</a> / <a href="/toc"><strong>本书目录</strong></a> : <a href="/next">下一页</a></div>
+    <p>罗格走进<a href="/glossary"><span>莱茵魔法学院</span></a>。</p>
+    <p><a href="#note">莱茵</a>是他的家。</p>
+    <p>……</p>
+    <div role="navigation"><p>Unlinked navigation text</p></div>
+    <div role="complementary"><p>Unlinked sidebar text</p></div>
+    <ul><li><a href="/recommendation">推荐书名</a></li><li><a href="/game">2048</a></li></ul>
+    <p><a id="chapter-marker">章末</a></p>
+  </article>`);
+  window.Element.prototype.getClientRects = () => [{}];
+  const c = runtime({ document, Element: window.Element, Node: { TEXT_NODE: 3 }, getComputedStyle: () => ({ display: 'block', visibility: 'visible' }) });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'extract.js'), 'utf8'), c);
+  const root = document.querySelector('article');
+  const html = root.innerHTML;
+  const text = c.WNTExtract.paragraphs(root).map(unit => unit.text);
+  assert.deepEqual(Array.from(text), ['罗格走进莱茵魔法学院。', '莱茵是他的家。', '……', '章末']);
+  assert.equal(root.innerHTML, html);
+});
+
+test('automatic selection prefers a chapter container and an explicit picker selection takes precedence', () => {
+  const text = '罗格走进莱茵魔法学院。'.repeat(15);
+  const footer = 'Tired of reading? Try our free featured games. '.repeat(10);
+  const { window, document } = parseHTML(`<main id="wrapper"><div class="chapter-body"><p>${text}</p></div><div>${footer}</div></main>`);
+  window.Element.prototype.getClientRects = () => [{}];
+  const c = runtime({ document, Element: window.Element, Node: { TEXT_NODE: 3 }, getComputedStyle: () => ({ display: 'block', visibility: 'visible' }) });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'extract.js'), 'utf8'), c);
+  assert.equal(c.WNTExtract.findRoot(), document.querySelector('.chapter-body'));
+  assert.equal(c.WNTExtract.findRoot('#wrapper'), document.querySelector('#wrapper'));
+});
+
+test('Bidutuijian chapter extraction keeps the title and body without injected recommendations', () => {
+  const { window, document } = parseHTML(`<div id="main">
+    <h1 id="myheader">Chapter title</h1>
+    <div class="main1"><p class="nav"><a href="#top">Index</a></p></div>
+    <div class="main1" id="story"><p>First story paragraph.</p><p>Second story paragraph.</p></div>
+    <div class="main1"><p class="nav"><a href="#end">Next chapter</a></p></div>
+    <div><b>Recommended books</b></div>
+    <div><a href="#game">Game card</a></div>
+  </div>`);
+  window.Element.prototype.getClientRects = () => [{}];
+  const location = new URL('https://www.bidutuijian.com/books/novel/0010.html');
+  const c = runtime({ document, location, Element: window.Element, Node: { TEXT_NODE: 3 }, getComputedStyle: () => ({ display: 'block', visibility: 'visible' }) });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'extract.js'), 'utf8'), c);
+  const root = c.WNTExtract.findRoot();
+  const prose = ['First story paragraph.', 'Second story paragraph.'];
+  const units = el => Array.from(c.WNTExtract.paragraphs(el), unit => unit.text);
+  assert.equal(root.id, 'main');
+  assert.deepEqual(units(root), ['Chapter title', ...prose]);
+  assert.deepEqual(units(c.WNTExtract.findRoot('#main')), ['Chapter title', ...prose]);
+  assert.deepEqual(units(c.WNTExtract.findRoot('#story')), prose);
+  location.hostname = 'example.com';
+  assert.deepEqual(units(root), ['Chapter title', ...prose, 'Recommended books']);
+  location.hostname = 'www.bidutuijian.com';
+  root.querySelector('a[href="#end"]').closest('div').remove();
+  assert.deepEqual(units(root), ['Chapter title', ...prose, 'Recommended books']);
 });
 
 test('runner recovery pauses only interrupted jobs and preserves completed batches', async () => {
